@@ -129,7 +129,7 @@ describe('routing', () => {
     expect(screen.getByRole('link', { name: 'AutoReviewer' })).toHaveAttribute('href', '/');
   });
 
-  it('does not flash the landing page at "/" for a browser that was signed in last time', () => {
+  it('opens the dashboard and starts all requests while the server wakes up', async () => {
     localStorage.setItem('autoreviewer:signed-in', '1');
     vi.stubGlobal(
       'fetch',
@@ -141,7 +141,34 @@ describe('routing', () => {
       </MemoryRouter>,
     );
     expect(screen.queryByRole('heading', landingH1)).toBeNull();
-    expect(screen.getByRole('status')).toHaveTextContent(/opening your dashboard/i);
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    expect(screen.getByText('Review history')).toBeVisible();
+    await waitFor(() => {
+      const paths = fetch.mock.calls.map(([url]) => new URL(url).pathname);
+      expect(paths).toEqual(expect.arrayContaining(['/api/me', '/api/stats', '/api/reviews']));
+    });
+  });
+
+  it('returns home when the remembered session has expired', async () => {
+    localStorage.setItem('autoreviewer:signed-in', '1');
+    renderAt('/', visitor);
+    expect(await screen.findByRole('heading', landingH1)).toBeVisible();
+    expect(path()).toBe('/');
+    expect(localStorage.getItem('autoreviewer:signed-in')).toBe('0');
+  });
+
+  it('ignores a stale hint when browser storage cannot be updated', async () => {
+    localStorage.setItem('autoreviewer:signed-in', '1');
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Storage unavailable');
+    });
+    try {
+      renderAt('/', visitor);
+      expect(await screen.findByRole('heading', landingH1)).toBeVisible();
+      expect(path()).toBe('/');
+    } finally {
+      write.mockRestore();
+    }
   });
 
   it('remembers the hint after a lookup, and drops it after a logged-out answer', async () => {

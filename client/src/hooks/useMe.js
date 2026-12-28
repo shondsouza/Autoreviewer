@@ -8,15 +8,12 @@ import { useFetch } from './useFetch.js';
  */
 let cached = null;
 
-/**
- * A per-browser hint that the last lookup found a signed-in user. It lets "/" wait for the
- * lookup instead of flashing the logged-out landing page after a full reload. Only a hint:
- * the server's answer always decides, and the hint follows it.
- */
+// This hint only selects the initial page. The server still determines access.
 const HINT_KEY = 'autoreviewer:signed-in';
 
 /** True when this browser was signed in the last time it asked. */
 export function signedInHint() {
+  if (cached) return Boolean(cached.user);
   try {
     return localStorage.getItem(HINT_KEY) === '1';
   } catch {

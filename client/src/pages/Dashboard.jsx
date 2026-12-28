@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { lazy, Suspense, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { fetchReviews } from '../api/reviews.js';
 import { fetchStats } from '../api/stats.js';
@@ -8,13 +8,14 @@ import ErrorState from '../components/ErrorState.jsx';
 import Filters from '../components/Filters.jsx';
 import LoadingState from '../components/LoadingState.jsx';
 import Pagination from '../components/Pagination.jsx';
-import ReviewsChart from '../components/ReviewsChart.jsx';
 import ReviewsTable from '../components/ReviewsTable.jsx';
 import StatCard from '../components/StatCard.jsx';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useFetch } from '../hooks/useFetch.js';
 import { SEVERITIES } from '../lib/format.js';
 import { helpfulStat } from '../lib/helpful.js';
+
+const ReviewsChart = lazy(() => import('../components/ReviewsChart.jsx'));
 
 const PAGE_SIZE = 20;
 const CATEGORY_LABELS = {
@@ -67,7 +68,9 @@ function StatsSection({ stats }) {
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <ReviewsChart data={reviewsPerDay} />
+          <Suspense fallback={<LoadingState label="Loading chart" />}>
+            <ReviewsChart data={reviewsPerDay} />
+          </Suspense>
         </div>
         <div className="grid gap-4">
           <BreakdownCard
