@@ -1,16 +1,14 @@
 import { lazy } from 'react';
-import { Navigate, useOutletContext } from 'react-router-dom';
+import { Navigate, useLocation, useOutletContext } from 'react-router-dom';
 
-// Loaded on demand so the landing page does not download the chart library.
+// Keep dashboard code out of the landing page bundle.
 const Dashboard = lazy(() => import('./Dashboard.jsx'));
 
-/**
- * "/dashboard": your own reviews. A visitor who is not signed in is sent to the demo. While
- * sign-in status loads, the dashboard renders (the API answers with demo data until then).
- */
+/** An expired session on a returning visit belongs back on the landing page. */
 export function DashboardPage() {
   const { me } = useOutletContext() ?? {};
-  if (me && !me.user) return <Navigate to="/demo" replace />;
+  const { state } = useLocation();
+  if (me && !me.user) return <Navigate to={state?.fromHome ? '/' : '/demo'} replace />;
   return <Dashboard title="Dashboard" />;
 }
 
